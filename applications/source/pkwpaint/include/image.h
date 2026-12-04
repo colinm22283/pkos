@@ -4,6 +4,6 @@
 
 typedef struct {
     int w, h;
-    uint8_t pixels[640 * 480];
+    uint8_t * pixels;
 } image_t;
 

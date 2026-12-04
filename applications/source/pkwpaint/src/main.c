@@ -39,6 +39,8 @@ int main(int argc, const char ** argv) {
         printf("Unable to connect to /tmp/pkw.sock: %s\n", strerrordesc_np(-result));
     }
 
+    printf("Socket fd = %i\n", sock_fd);
+
     pkw_cmd_create_win_t packet = {
         .header = {
             .command = PKW_CMD_CREATE_WIN,
@@ -47,7 +49,7 @@ int main(int argc, const char ** argv) {
         },
     };
 
-    strcpy(packet.title, "pkwview");
+    strcpy(packet.title, "pkwpaint");
 
     write(sock_fd, (char *) &packet, sizeof(pkw_cmd_create_win_t));
 
@@ -61,8 +63,12 @@ int main(int argc, const char ** argv) {
 
     uint16_t window_id = status.header.window_id;
 
+    printf("Created window with id = %i\n", (int) window_id);
+
+    printf("Loading bitmap from %s\n", argv[1]);
     bmp_load(&im, argv[1]);
 
+    printf("Resizing window to %ix%i\n", im.w, im.h);
     pkw_cmd_resize_t resize = {
         .header = {
             .command = PKW_CMD_RESIZE,
@@ -101,5 +107,9 @@ int main(int argc, const char ** argv) {
     }
 
     free(_send_pixels);
+    
+    while(true) {
+        nanosleep(1000000000);
+    }
 }
 

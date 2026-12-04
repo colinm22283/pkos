@@ -11,6 +11,7 @@ OBJS+=$(OBJ_DIR)/window.o
 OBJS+=$(OBJ_DIR)/bmp.o
 OBJS+=$(OBJ_DIR)/cursor.o
 OBJS+=$(OBJ_DIR)/font.o
+OBJS+=$(OBJ_DIR)/lock.o
 
 HEADERS=$(shell find $(INCLUDE_DIR) -name "*.h")
 

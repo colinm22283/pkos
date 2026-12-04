@@ -1,5 +1,6 @@
 #include <stdint.h>
 #include <stdio.h>
+#include <stdlib.h>
 
 #include <unistd.h>
 
@@ -7,12 +8,23 @@
 
 uint16_t current_window_id = 0;
 
-char command_buffer[4096];
+size_t command_buffer_size = 0;
+char * command_buffer;
+
+void command_buffer_init(void) {
+    command_buffer_size = sizeof(pkw_cmd_header_t);
+    command_buffer = malloc(command_buffer_size);
+}
 
 pkw_cmd_header_t * receive_command(int sock_fd) {
     read(sock_fd, command_buffer, sizeof(pkw_cmd_header_t));
 
     pkw_cmd_header_t * header = (pkw_cmd_header_t *) command_buffer;
+
+    if (command_buffer_size < header->size) {
+        command_buffer_size = header->size;
+        command_buffer = realloc(command_buffer, command_buffer_size);
+    }
 
     read(sock_fd, command_buffer + sizeof(pkw_cmd_header_t), header->size - sizeof(pkw_cmd_header_t));
 
@@ -53,8 +65,6 @@ pkw_cmd_header_t * receive_command(int sock_fd) {
             return NULL;
         } break;
     }
-
-    send_status(sock_fd, PKW_STAT_OK, win_id);
 
     return (pkw_cmd_header_t *) command_buffer;
 }

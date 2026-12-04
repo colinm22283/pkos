@@ -11,7 +11,7 @@
 #include <font.h>
 
 window_t * window_init(const char * name, int w, int h, int sock_fd, int id) {
-    printf("window_init(name: %s, w: %i, h: %i, id: %i)\n", name, w, h, id);
+    /* printf("window_init(name: %s, w: %i, h: %i, id: %i)\n", name, w, h, id); */
     window_t * window = malloc(sizeof(window_t));
 
     window->title = malloc(strlen(name) + 1);
@@ -51,8 +51,6 @@ void window_click(window_t * window, int x, int y) {
 }
 
 void window_press(window_t * window, uint16_t code) {
-    printf("Pressed: %i\n", code);
-
     static pkw_cmd_kbd_t message = {
         .header = {
             .command = PKW_CMD_KBD,
@@ -62,9 +60,13 @@ void window_press(window_t * window, uint16_t code) {
     };
 
     message.header.window_id = window->id;
-    message.scancode = code,
+    message.scancode = code;
 
-    printf("Test %i\n", write(window->sock_fd, (char *) &message, sizeof(pkw_cmd_kbd_t)));
+    int result = write(window->sock_fd, (char *) &message, sizeof(pkw_cmd_kbd_t));
+
+    if (result < 0) {
+        printf("Unable to send key to window: %s\n", strerrordesc_np(-result));
+    }
 }
 
 void window_draw_char(window_t * window, char c, int ix, int iy) {
@@ -86,7 +88,7 @@ void window_draw_char(window_t * window, char c, int ix, int iy) {
 }
 
 void window_resize(window_t * window, int w, int h) {
-    printf("window_resize(w: %i, h: %i)\n", w, h);
+    /* printf("window_resize(w: %i, h: %i)\n", w, h); */
     window->w = w;
     window->h = h;
     window->fb = realloc(window->fb, w * h);

@@ -1,6 +1,7 @@
 #include <stdint.h>
 #include <stdbool.h>
 #include <stddef.h>
+#include <stdio.h>
 
 #include <string.h>
 #include <fcntl.h>
@@ -76,6 +77,8 @@ void draw_window(window_t * window) {
             int sy = window->y + y;
 
             if (sx < 0 || sx >= WIDTH || sy < 0 || sy >= HEIGHT) continue;
+
+            /* printf("Painting %i %i\n", sx, sy); */
 
             prep_fb[sy * WIDTH + sx] = window->fb[y * window->w + x];
         }

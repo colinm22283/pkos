@@ -23,6 +23,23 @@ typedef struct {
 size_t window_count;
 window_t * windows;
 
+static inline char key_to_ascii(int key) {
+    switch (key) {
+        case KEY_A: return 'a';
+        case KEY_B: return 'b';
+        case KEY_I: return 'i';
+        case KEY_K: return 'k';
+        case KEY_L: return 'l';
+        case KEY_N: return 'n';
+        case KEY_P: return 'p';
+        case KEY_W: return 'w';
+
+        case KEY_ENTER: return '\n';
+
+        default: return '\0';
+    }
+}
+
 int main(int argc, const char ** argv) {
     int fb_fd = open("/dev/vga", O_RDWR);
     fb = map(fb_fd, NULL, WIDTH * HEIGHT, 0, MAP_WRITE);
@@ -72,52 +89,60 @@ int main(int argc, const char ** argv) {
 
     uint16_t window_id = status.header.window_id;
 
-    pkw_cmd_draw_char_t draw_char = {
-        .header = {
-            .command = PKW_CMD_DRAW_CHAR,
-            .size = sizeof(pkw_cmd_draw_char_t),
-            .window_id = window_id,
-        },
-        .x = 10,
-        .y = 10,
-        .c = '!'
-    };
-
-    write(sock_fd, (char *) &draw_char, sizeof(pkw_cmd_draw_char_t));
-
-    read(sock_fd, (char *) &status, sizeof(pkw_stat_t));
-
     if (status.status != PKW_STAT_OK) {
         printf("Oh deary me!\n");
         return 1;
     }
 
+    int text_pos = 0;
+    int text_len = 0;
+    char text[32];
+
     while (true) {
         pkw_cmd_header_t * cmd = receive_command(sock_fd);
-
-        printf("GOT COMMAND\n");
 
         if (cmd != NULL) {
             if (cmd->command == PKW_CMD_KBD) {
                 pkw_cmd_kbd_t * kbd = (pkw_cmd_kbd_t *) cmd;
 
-                printf("Got: %i\n", kbd->scancode);
+                char c = key_to_ascii(kbd->scancode);
 
-                if (kbd->scancode == KEY_A) {
+                if (kbd->scancode == KEY_ENTER) {
+                    text[text_len] = '\0';
+
+                    char path[64] = "/bin/";
+                    strcpy(path + 5, text);
+
+                    char * argv[1] = { path };
+
+                    printf("Executing %s\n", path);
+
+                    if (fork() == 0) {
+                        exit(0);
+                    }
+                    else {
+                        exec(path, argv, 1);
+                    }
+                }
+                else if (c != '\0') {
                     pkw_cmd_draw_char_t draw_char = {
                         .header = {
                             .command = PKW_CMD_DRAW_CHAR,
                             .size = sizeof(pkw_cmd_draw_char_t),
                             .window_id = window_id,
                         },
-                        .x = 5,
+                        .x = text_pos,
                         .y = 5,
-                        .c = 'a'
+                        .c = c,
                     };
 
                     write(sock_fd, (char *) &draw_char, sizeof(pkw_cmd_draw_char_t));
 
                     read(sock_fd, (char *) &status, sizeof(pkw_stat_t));
+
+                    text_pos += 5;
+
+                    text[text_len++] = c;
                 }
             }
         }

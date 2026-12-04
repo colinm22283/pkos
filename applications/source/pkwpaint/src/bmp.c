@@ -34,7 +34,9 @@ int bmp_load(image_t * image, const char * path) {
 
     image->w = info.width;
     image->h = info.height;
-    /* image->pixels = malloc(image->w * image->h); */
+    printf("Allocating %i pixels\n", image->w * image->h);
+    image->pixels = malloc(image->w * image->h);
+    printf("image->pixels = %i\n", (int) image->pixels);
 
     fseek(file, header.data_offset, SEEK_SET);
 

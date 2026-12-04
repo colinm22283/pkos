@@ -74,7 +74,9 @@ __attribute__((noreturn)) void connection_handler(void) {
                 window_count++;
                 windows = realloc(windows, window_count * sizeof(window_t *));
 
-                window_t * window = windows[window_count - 1] = window_init(cmd->title, 40, 40, sock_fd, cmd->header.window_id);
+                window_t * window = windows[window_count - 1] = window_init(cmd->title, 40, 40, new_sock, window_count - 1);
+
+                send_status(new_sock, PKW_STAT_OK, window->id);
             } break;
 
             case PKW_CMD_MOVE_WIN: {
@@ -86,6 +88,8 @@ __attribute__((noreturn)) void connection_handler(void) {
 
                 window->x = cmd->x;
                 window->y = cmd->y;
+
+                send_status(new_sock, PKW_STAT_OK, window_id);
             } break;
 
             case PKW_CMD_SEND_PIXELS: {
@@ -95,9 +99,13 @@ __attribute__((noreturn)) void connection_handler(void) {
 
                 window_t * window = windows[window_id];
 
+                printf("Received %i pixels for %i\n", cmd->header.size - sizeof(pkw_cmd_header_t), window_id);
+
                 for (int i = 0; i < cmd->header.size - sizeof(pkw_cmd_header_t); i++) {
                     window->fb[i] = cmd->pixels[i];
                 }
+
+                send_status(new_sock, PKW_STAT_OK, window_id);
             } break;
 
             case PKW_CMD_DRAW_CHAR: {
@@ -108,6 +116,8 @@ __attribute__((noreturn)) void connection_handler(void) {
                 window_t * window = windows[window_id];
 
                 window_draw_char(window, cmd->c, cmd->x, cmd->y);
+
+                send_status(new_sock, PKW_STAT_OK, window_id);
             } break;
 
             case PKW_CMD_RESIZE: {
@@ -117,7 +127,11 @@ __attribute__((noreturn)) void connection_handler(void) {
 
                 window_t * window = windows[window_id];
 
+                /* printf("Resize window to size %ix%i\n", cmd->w, cmd->h); */
+
                 window_resize(window, cmd->w, cmd->h);
+
+                send_status(new_sock, PKW_STAT_OK, window_id);
             } break;
         }
 

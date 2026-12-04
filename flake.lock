@@ -523,16 +523,16 @@
         "stdlib_flake": "stdlib_flake"
       },
       "locked": {
-        "lastModified": 1794286611,
-        "narHash": "sha256-X22lILcYXdrgCDP86RiafJXzVnmpNt4hENTvF49aKbU=",
+        "lastModified": 1796275356,
+        "narHash": "sha256-adOLt/Q1N/Vpr4x08MHYtV1vGE+spzOxNimCy+v70zM=",
         "ref": "refs/heads/master",
-        "rev": "d05b333f0a0be757add9ed124e47c7cfa73b3bee",
+        "rev": "c9addb74fd5c492c320a8394a92f35018e232c95",
         "shallow": true,
         "type": "git",
         "url": "https://cmcgann.com/githttp/pkos_fsroot.git"
       },
       "original": {
-        "rev": "d05b333f0a0be757add9ed124e47c7cfa73b3bee",
+        "rev": "c9addb74fd5c492c320a8394a92f35018e232c95",
         "shallow": true,
         "type": "git",
         "url": "https://cmcgann.com/githttp/pkos_fsroot.git"
@@ -624,16 +624,16 @@
         "pkos_gcc_content": "pkos_gcc_content_2"
       },
       "locked": {
-        "lastModified": 1794286701,
-        "narHash": "sha256-M3sIOdN2h2eaFFwjzxvpW4tS7if/z2IHRuujfaGvcFw=",
+        "lastModified": 1796275379,
+        "narHash": "sha256-M+sTu2c/nIHkFT6iyUwiSBdpSuiwgAirDp6vdmTLZaQ=",
         "ref": "refs/heads/master",
-        "rev": "8d708f507e5e0b9f9ced81ea2d214c9e1fd561ed",
+        "rev": "7e9acb1121e7911da32d2f33189d80a7f9ea82d5",
         "shallow": true,
         "type": "git",
         "url": "https://cmcgann.com/githttp/pkos_gcc.git"
       },
       "original": {
-        "rev": "8d708f507e5e0b9f9ced81ea2d214c9e1fd561ed",
+        "rev": "7e9acb1121e7911da32d2f33189d80a7f9ea82d5",
         "shallow": true,
         "type": "git",
         "url": "https://cmcgann.com/githttp/pkos_gcc.git"
@@ -678,16 +678,16 @@
         "pkos_gcc_flake": "pkos_gcc_flake_2"
       },
       "locked": {
-        "lastModified": 1794286443,
-        "narHash": "sha256-5EzFuAcAw/EWY+K4eligiJDogN63ezKDmAq9yh8XYpM=",
+        "lastModified": 1796275296,
+        "narHash": "sha256-NEkUyYRtn4xs4DlI9HlRBbvBXCShd+xMO9kslkdf5AU=",
         "ref": "refs/heads/master",
-        "rev": "f7e8075e2eb305cd27b2108a05a1904e68f8f9eb",
+        "rev": "de38f6a17675c3045fe099bd91307661324ad9a6",
         "shallow": true,
         "type": "git",
         "url": "https://cmcgann.com/githttp/pkos_stdlib.git"
       },
       "original": {
-        "rev": "f7e8075e2eb305cd27b2108a05a1904e68f8f9eb",
+        "rev": "de38f6a17675c3045fe099bd91307661324ad9a6",
         "shallow": true,
         "type": "git",
         "url": "https://cmcgann.com/githttp/pkos_stdlib.git"

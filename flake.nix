@@ -6,7 +6,7 @@
     utils.url = "github:numtide/flake-utils";
 
     pkos_binutils_flake.url = "git+https://cmcgann.com/githttp/pkos_binutils.git?rev=ab1dce2aa5c3a1e15034cef21134b3fb063d56e3&shallow=1";
-    pkos_gcc_flake.url = "git+https://cmcgann.com/githttp/pkos_gcc.git?rev=8d708f507e5e0b9f9ced81ea2d214c9e1fd561ed&shallow=1";
+    pkos_gcc_flake.url = "git+https://cmcgann.com/githttp/pkos_gcc.git?rev=7e9acb1121e7911da32d2f33189d80a7f9ea82d5&shallow=1";
   };
 
   outputs = { self, nixpkgs, utils, pkos_binutils_flake, pkos_gcc_flake }:
