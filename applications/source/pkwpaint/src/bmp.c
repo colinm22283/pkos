@@ -51,7 +51,9 @@ int bmp_load(image_t * image, const char * path) {
             offset += 3;
         }
 
-        fseek(file, 4 - offset % 4, SEEK_CUR);
+        if (offset % 4 != 0) {
+            fseek(file, 4 - offset % 4, SEEK_CUR);
+        }
         offset = 0;
     }
 

@@ -99,7 +99,7 @@ __attribute__((noreturn)) void connection_handler(void) {
 
                 window_t * window = windows[window_id];
 
-                printf("Received %i pixels for %i\n", cmd->header.size - sizeof(pkw_cmd_header_t), window_id);
+                /* printf("Received %i pixels for %i\n", cmd->header.size - sizeof(pkw_cmd_header_t), window_id); */
 
                 for (int i = 0; i < cmd->header.size - sizeof(pkw_cmd_header_t); i++) {
                     window->fb[i] = cmd->pixels[i];

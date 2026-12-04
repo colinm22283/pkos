@@ -3,6 +3,7 @@ INCLUDE_DIR=include
 
 OBJS+=$(OBJ_DIR)/main.o
 OBJS+=$(OBJ_DIR)/packet.o
+OBJS+=$(OBJ_DIR)/pkwin.o
 
 HEADERS=$(shell find $(INCLUDE_DIR) -name "*.h")
 
