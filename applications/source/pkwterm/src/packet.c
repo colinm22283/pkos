@@ -10,8 +10,6 @@ static char command_buffer[512];
 pkw_cmd_header_t * receive_command(int sock_fd) {
     read(sock_fd, command_buffer, sizeof(pkw_cmd_header_t));
 
-    printf("Got command\n");
-
     pkw_cmd_header_t * header = (pkw_cmd_header_t *) command_buffer;
 
     read(sock_fd, command_buffer + sizeof(pkw_cmd_header_t), header->size - sizeof(pkw_cmd_header_t));
@@ -38,7 +36,11 @@ pkw_cmd_header_t * receive_command(int sock_fd) {
             if (header->size != sizeof(pkw_cmd_kbd_t)) return NULL;
         } break;
 
-        case PKW_STAT: return NULL;
+        case PKW_STAT: {
+            if (header->size != sizeof(pkw_stat_t)) return NULL;
+
+            return (pkw_cmd_header_t *) command_buffer;
+        } break;
 
         default: {
             send_status(sock_fd, PKW_STAT_INV_CMD, 0);

@@ -8,7 +8,12 @@
 #include <packet.h>
 #include <keys.h>
 
+int recv_pos = 0;
+int recv_size = 0;
+pkw_cmd_header_t * recv_buffer[128];
+
 atomic_flag pkw_lock = ATOMIC_FLAG_INIT;
+atomic_flag pkw_recv_lock = ATOMIC_FLAG_INIT;
 
 static inline void acquire(atomic_flag * lock) {
     while (atomic_flag_test_and_set_explicit(lock, memory_order_acquire)) {
@@ -22,18 +27,27 @@ static inline void release(atomic_flag * lock) {
 }
 
 static inline char key_to_ascii(int key) {
-    printf("Key: %i\n", key);
     switch (key) {
         case KEY_A: return 'a';
         case KEY_B: return 'b';
+        case KEY_C: return 'c';
+        case KEY_D: return 'd';
+        case KEY_E: return 'e';
+        case KEY_H: return 'h';
         case KEY_I: return 'i';
         case KEY_K: return 'k';
         case KEY_L: return 'l';
+        case KEY_M: return 'm';
         case KEY_N: return 'n';
+        case KEY_O: return 'o';
         case KEY_P: return 'p';
         case KEY_S: return 's';
+        case KEY_T: return 't';
         case KEY_W: return 'w';
 
+        case KEY_DOT: return '.';
+
+        case KEY_SPACE: return ' ';
         case KEY_ENTER: return '\n';
 
         default: return '\0';
@@ -42,11 +56,72 @@ static inline char key_to_ascii(int key) {
 
 int sock_fd;
 
+__attribute__((noreturn)) void pkw_recv_loop(void) {
+    while (true) {
+        char c;
+        pkw_cmd_header_t * cmd = receive_command(sock_fd);
+
+        if (cmd != NULL) {
+            acquire(&pkw_recv_lock);
+
+            if (recv_size < 128) {
+                void * slot = recv_buffer[(recv_pos + recv_size) % 128] = malloc(cmd->size);
+                memcpy(slot, cmd, cmd->size);
+
+                recv_size = (recv_size + 1) % 128;
+            }
+
+            release(&pkw_recv_lock);
+        }
+    }
+}
+
+void * pkw_recv(void) {
+    acquire(&pkw_recv_lock);
+
+    while (recv_size == 0) {
+        release(&pkw_recv_lock);
+
+        nanosleep(1000000);
+
+        acquire(&pkw_recv_lock);
+    }
+
+    pkw_cmd_header_t * cmd = recv_buffer[recv_pos];
+
+    recv_pos = (recv_pos + 1) % 128;
+    recv_size = (recv_size - 1) % 128;
+
+    release(&pkw_recv_lock);
+
+    return cmd;
+}
+
+void * pkw_recv_filter(uint8_t command) {
+    acquire(&pkw_recv_lock);
+
+    while (recv_size == 0 || recv_buffer[recv_pos]->command != command) {
+        release(&pkw_recv_lock);
+
+        nanosleep(1000000);
+
+        acquire(&pkw_recv_lock);
+    }
+
+    pkw_cmd_header_t * cmd = recv_buffer[recv_pos];
+
+    recv_pos = (recv_pos + 1) % 128;
+    recv_size = (recv_size - 1) % 128;
+
+    release(&pkw_recv_lock);
+
+    return cmd;
+}
+
 void pkw_init(void) {
     sock_fd = socket(SOCKET_UNIX, SOCKET_STREAM, 0);
     if (sock_fd < 0) {
         printf("Error opening server socket: %s\n", strerrordesc_np(-sock_fd));
-        return 1;
     }
 
     char addr_buffer[512];
@@ -59,10 +134,14 @@ void pkw_init(void) {
     if (result < 0) {
         printf("Unable to connect to /tmp/pkw.sock: %s\n", strerrordesc_np(-result));
     }
+
+    thread(pkw_recv_loop);
 }
 
 window_t * pkw_window_init(const char * name) {
     acquire(&pkw_lock);
+
+    printf("Create window\n");
 
     pkw_cmd_create_win_t packet = {
         .header = {
@@ -76,10 +155,9 @@ window_t * pkw_window_init(const char * name) {
 
     write(sock_fd, (char *) &packet, sizeof(pkw_cmd_create_win_t));
 
-    pkw_stat_t status;
-    read(sock_fd, (char *) &status, sizeof(pkw_stat_t));
+    pkw_stat_t * status = pkw_recv_filter(PKW_STAT);
 
-    if (status.status != PKW_STAT_OK) {
+    if (status->status != PKW_STAT_OK) {
         release(&pkw_lock);
 
         return NULL;
@@ -87,14 +165,14 @@ window_t * pkw_window_init(const char * name) {
 
     window_t * window = malloc(sizeof(window_t));
 
-    printf("yep: %p\n", window);
-
     window->name = name;
     window->width = 40;
     window->height = 40;
-    window->id = status.header.window_id;
+    window->id = status->header.window_id;
 
     release(&pkw_lock);
+
+    free(status);
 
     return window;
 }
@@ -114,15 +192,18 @@ bool pkw_window_resize(window_t * window, int w, int h) {
 
     write(sock_fd, (char *) &packet, sizeof(pkw_cmd_resize_t));
 
-    pkw_stat_t status;
-    read(sock_fd, (char *) &status, sizeof(pkw_stat_t));
+    pkw_stat_t * status = pkw_recv_filter(PKW_STAT);
 
     window->width = w;
     window->height = h;
 
     release(&pkw_lock);
 
-    return status.status == PKW_STAT_OK;
+    bool ret = status->status == PKW_STAT_OK;
+
+    free(status);
+
+    return ret;
 }
 
 void pkw_window_clear(window_t * window, uint8_t color) {
@@ -140,12 +221,13 @@ void pkw_window_clear(window_t * window, uint8_t color) {
 
     write(sock_fd, (char *) buf, sizeof(pkw_cmd_header_t) + window->width * window->height);
 
-    pkw_stat_t status;
-    read(sock_fd, (char *) &status, sizeof(pkw_stat_t));
+    pkw_stat_t * status = pkw_recv_filter(PKW_STAT);
 
     free(buf);
 
     release(&pkw_lock);
+
+    free(status);
 }
 
 void pkw_window_draw_char(window_t * window, int x, int y, char c) {
@@ -164,32 +246,23 @@ void pkw_window_draw_char(window_t * window, int x, int y, char c) {
 
     write(sock_fd, (char *) &packet, sizeof(pkw_cmd_draw_char_t));
 
-    pkw_stat_t status;
-    read(sock_fd, (char *) &status, sizeof(pkw_stat_t));
+    pkw_stat_t * status = pkw_recv_filter(PKW_STAT);
 
     release(&pkw_lock);
 
-    return status.status == PKW_STAT_OK;
+    free(status);
 }
 
 char pkw_window_read_char(window_t * window) {
-    acquire(&pkw_lock);
-
-    pkw_cmd_header_t * cmd = receive_command(sock_fd);
+    pkw_cmd_kbd_t * cmd = pkw_recv_filter(PKW_CMD_KBD);
 
     if (cmd != NULL) {
-        if (cmd->command == PKW_CMD_KBD) {
-            pkw_cmd_kbd_t * kbd = (pkw_cmd_kbd_t *) cmd;
+        char c = key_to_ascii(cmd->scancode);
 
-            char c = key_to_ascii(kbd->scancode);
+        free(cmd);
 
-            release(&pkw_lock);
-
-            return c;
-        }
+        return c;
     }
-
-    release(&pkw_lock);
 
     return '\0';
 }

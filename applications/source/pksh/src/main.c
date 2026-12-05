@@ -23,7 +23,6 @@ int main(uint64_t argc, const char ** argv) {
             while (true) {
                 char c;
                 read(STDIN_FILENO, &c, 1);
-                printf("Got char %i\n", (int) c);
 
                 if (c == '\n') {
                     line_buf[line_size] = '\0';
