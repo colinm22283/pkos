@@ -142,7 +142,7 @@ void * pkw_recv_filter(uint8_t command) {
 
         release(&pkw_recv_lock);
 
-        nanosleep(1000000);
+        nanosleep(1);
 
         acquire(&pkw_recv_lock);
     }

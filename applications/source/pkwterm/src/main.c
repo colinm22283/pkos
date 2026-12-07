@@ -13,8 +13,9 @@
 #include <packet.h>
 #include <keys.h>
 
+#define WIN_WIDTH 30
 
-volatile char buffer[10][20];
+volatile char buffer[10][WIN_WIDTH];
 volatile int char_recv_fd;
 volatile window_t * window;
 volatile int line_x = 0;
@@ -26,7 +27,7 @@ void print_char(char rc) {
     if (rc != '\n') {
         pkw_window_draw_char(window, line_x, 8 * 9, rc);
 
-        if (buf_pos < 20) buffer[0][buf_pos++] = rc;
+        if (buf_pos < WIN_WIDTH) buffer[0][buf_pos++] = rc;
 
         line_x += 5;
     }
@@ -34,14 +35,14 @@ void print_char(char rc) {
         pkw_window_clear(window, 31);
 
         for (int i = 9; i > 0; i--) {
-            for (int j = 0; j < 20; j++) {
+            for (int j = 0; j < WIN_WIDTH; j++) {
                 buffer[i][j] = buffer[i - 1][j];
             }
 
-            pkw_window_draw_str(window, 0, (9 - i) * 8, buffer[i], 20);
+            pkw_window_draw_str(window, 0, (9 - i) * 8, buffer[i], WIN_WIDTH);
         }
 
-        for (int j = 0; j < 20; j++) {
+        for (int j = 0; j < WIN_WIDTH; j++) {
             buffer[0][j] = 0;
         }
 
@@ -82,7 +83,7 @@ int main(int argc, const char ** argv) {
 
         window = pkw_window_init("pkwterm");
 
-        pkw_window_resize(window, 5 * 20, 8 * 10);
+        pkw_window_resize(window, 5 * WIN_WIDTH, 8 * 10);
 
         pkw_window_clear(window, 31);
 
