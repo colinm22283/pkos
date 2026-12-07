@@ -61,6 +61,9 @@ __attribute__((noreturn)) void mouse_thread(void) {
                             if (packet.key.action == 0) {
                                 window_press(focus_window, packet.key.code);
                             }
+                            else {
+                                window_release(focus_window, packet.key.code);
+                            }
                         }
 
                         release(&window_lock);

@@ -126,7 +126,7 @@ __attribute__((noreturn)) void render_loop(void) {
 
         render();
 
-        nanosleep(16666666 / 10);
+        nanosleep(16666666 / 1);
     }
 }
 

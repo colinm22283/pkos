@@ -22,7 +22,6 @@
 int main(int argc, const char ** argv) {
     cursor_init();
     font_init();
-    command_buffer_init();
 
     state_init();
 

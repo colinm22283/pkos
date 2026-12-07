@@ -21,6 +21,8 @@ volatile int line_x = 0;
 volatile int buf_pos = 0;
 
 void print_char(char rc) {
+    if (rc == '\0') return;
+
     if (rc != '\n') {
         pkw_window_draw_char(window, line_x, 8 * 9, rc);
 
@@ -34,9 +36,9 @@ void print_char(char rc) {
         for (int i = 9; i > 0; i--) {
             for (int j = 0; j < 20; j++) {
                 buffer[i][j] = buffer[i - 1][j];
-
-                if (buffer[i][j] != '\0') pkw_window_draw_char(window, j * 5, (9 - i) * 8, buffer[i][j]);
             }
+
+            pkw_window_draw_str(window, 0, (9 - i) * 8, buffer[i], 20);
         }
 
         for (int j = 0; j < 20; j++) {
@@ -61,13 +63,7 @@ __attribute__((noreturn)) void char_recv_thread(void) {
 }
 
 int main(int argc, const char ** argv) {
-    pkw_init();
-
-    window = pkw_window_init("pkwterm");
-
-    pkw_window_resize(window, 5 * 20, 8 * 10);
-
-    pkw_window_clear(window, 31);
+    printf("Starting PKWTerm\n");
 
     int shell_out_fds[2];
     int shell_in_fds[2];
@@ -82,6 +78,14 @@ int main(int argc, const char ** argv) {
         exec(args[0], args, 1);
     }
     else {
+        pkw_init();
+
+        window = pkw_window_init("pkwterm");
+
+        pkw_window_resize(window, 5 * 20, 8 * 10);
+
+        pkw_window_clear(window, 31);
+
         char_recv_fd = shell_in_fds[0];
 
         thread(char_recv_thread);
@@ -89,7 +93,9 @@ int main(int argc, const char ** argv) {
         while (true) {
             char rc;
 
+            /* printf("Start shell read\n"); */
             int read_res = read(shell_out_fds[1], &rc, 1);
+            /* printf("End shell read\n"); */
 
             if (read_res == 1) {
                 print_char(rc);

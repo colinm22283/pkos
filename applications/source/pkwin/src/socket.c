@@ -54,12 +54,14 @@ __attribute__((noreturn)) void connection_handler(void) {
         connection_handler();
     }
 
-    printf("Got new connection!\n");
+    printf("Got new connection on %i\n", new_sock);
 
     thread(connection_handler);
 
     while (1) {
         pkw_cmd_header_t * header = receive_command(new_sock);
+
+        printf("%p\n", header);
 
         if (header == NULL) continue;
 
@@ -120,6 +122,20 @@ __attribute__((noreturn)) void connection_handler(void) {
                 send_status(new_sock, PKW_STAT_OK, window_id);
             } break;
 
+            case PKW_CMD_DRAW_STR: {
+                pkw_cmd_draw_str_t * cmd = (pkw_cmd_draw_str_t *) header;
+
+                uint16_t window_id = cmd->header.window_id;
+
+                window_t * window = windows[window_id];
+
+                for (int i = 0; cmd->str[i] != '\0'; i++) {
+                    window_draw_char(window, cmd->str[i], cmd->x + i * 5, cmd->y);
+                }
+
+                send_status(new_sock, PKW_STAT_OK, window_id);
+            } break;
+
             case PKW_CMD_RESIZE: {
                 pkw_cmd_resize_t * cmd = (pkw_cmd_resize_t *) header;
 
@@ -134,6 +150,8 @@ __attribute__((noreturn)) void connection_handler(void) {
                 send_status(new_sock, PKW_STAT_OK, window_id);
             } break;
         }
+
+        free(header);
 
         release(&window_lock);
     }

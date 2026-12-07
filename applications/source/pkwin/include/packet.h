@@ -10,6 +10,7 @@ enum {
     PKW_CMD_DRAW_CHAR,
     PKW_CMD_RESIZE,
     PKW_CMD_KBD,
+    PKW_CMD_DRAW_STR,
 };
 
 enum {
@@ -67,6 +68,12 @@ typedef struct __PACKED {
     int scancode;
 } pkw_cmd_kbd_t;
 
-void command_buffer_init(void);
+typedef struct __PACKED {
+    pkw_cmd_header_t header;
+
+    int x, y;
+    char str[];
+} pkw_cmd_draw_str_t;
+
 pkw_cmd_header_t * receive_command(fd_t sock_fd);
 void send_status(fd_t sock_fd, uint16_t status, uint16_t window_id);

@@ -8,11 +8,19 @@
 static char command_buffer[512];
 
 pkw_cmd_header_t * receive_command(int sock_fd) {
-    read(sock_fd, command_buffer, sizeof(pkw_cmd_header_t));
+    int result = read(sock_fd, command_buffer, sizeof(pkw_cmd_header_t));
+
+    if (result != sizeof(pkw_cmd_header_t)) {
+        return NULL;
+    }
 
     pkw_cmd_header_t * header = (pkw_cmd_header_t *) command_buffer;
 
-    read(sock_fd, command_buffer + sizeof(pkw_cmd_header_t), header->size - sizeof(pkw_cmd_header_t));
+    result = read(sock_fd, command_buffer + sizeof(pkw_cmd_header_t), header->size - sizeof(pkw_cmd_header_t));
+
+    if (result != header->size - sizeof(pkw_cmd_header_t)) {
+        return NULL;
+    }
 
     uint16_t win_id = header->window_id;
 
@@ -49,7 +57,7 @@ pkw_cmd_header_t * receive_command(int sock_fd) {
         } break;
     }
 
-    send_status(sock_fd, PKW_STAT_OK, win_id);
+    /* send_status(sock_fd, PKW_STAT_OK, win_id); */
 
     return (pkw_cmd_header_t *) command_buffer;
 }

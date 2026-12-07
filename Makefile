@@ -130,10 +130,15 @@ emulate-nobuild:
 	truncate $(TMP_DISC) -s $(IMAGE_SIZE)
 	qemu-system-x86_64 -nographic -no-reboot -drive file=$(IMAGE),format=raw -drive file=$(TMP_DISC),format=raw -vga std -m 6G
 
+.PHONY: emulate-gdb-nogui
+emulate-gdb-nogui: $(IMAGE)
+	truncate $(TMP_DISC) -s $(IMAGE_SIZE)
+	qemu-system-x86_64 -nographic -no-reboot -s -S -drive file=$(IMAGE),format=raw -drive file=$(TMP_DISC),format=raw -serial mon:stdio -m 6G
+
 .PHONY: emulate-gdb
 emulate-gdb: $(IMAGE)
 	truncate $(TMP_DISC) -s $(IMAGE_SIZE)
-	qemu-system-x86_64 -nographic -no-reboot -s -S -drive file=$(IMAGE),format=raw -drive file=$(TMP_DISC),format=raw -serial mon:stdio -m 6G
+	qemu-system-x86_64 -no-reboot -s -S -drive file=$(IMAGE),format=raw -drive file=$(TMP_DISC),format=raw -serial mon:stdio -m 6G -vga std
 
 .PHONY: emulate-installer
 emulate-installer: $(INSTALLABLE)

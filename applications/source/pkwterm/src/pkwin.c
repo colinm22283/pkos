@@ -8,9 +8,23 @@
 #include <packet.h>
 #include <keys.h>
 
-int recv_pos = 0;
-int recv_size = 0;
-pkw_cmd_header_t * recv_buffer[128];
+typedef struct cmd_ll_s {
+    pkw_cmd_header_t * cmd;
+    struct cmd_ll_s * next;
+    struct cmd_ll_s * prev;
+} cmd_ll_t;
+
+extern cmd_ll_t cmd_head;
+extern cmd_ll_t cmd_tail;
+
+cmd_ll_t cmd_head = {
+    .next = &cmd_tail,
+    .prev = NULL,
+};
+cmd_ll_t cmd_tail = {
+    .next = NULL,
+    .prev = &cmd_head,
+};
 
 atomic_flag pkw_lock = ATOMIC_FLAG_INIT;
 atomic_flag pkw_recv_lock = ATOMIC_FLAG_INIT;
@@ -26,31 +40,45 @@ static inline void release(atomic_flag * lock) {
     atomic_flag_clear_explicit(lock, memory_order_release);
 }
 
+bool shift_down = false;
+
 static inline char key_to_ascii(int key) {
-    switch (key) {
-        case KEY_A: return 'a';
-        case KEY_B: return 'b';
-        case KEY_C: return 'c';
-        case KEY_D: return 'd';
-        case KEY_E: return 'e';
-        case KEY_H: return 'h';
-        case KEY_I: return 'i';
-        case KEY_K: return 'k';
-        case KEY_L: return 'l';
-        case KEY_M: return 'm';
-        case KEY_N: return 'n';
-        case KEY_O: return 'o';
-        case KEY_P: return 'p';
-        case KEY_S: return 's';
-        case KEY_T: return 't';
-        case KEY_W: return 'w';
+    if (shift_down) {
+        switch (key) {
+            case KEY_7: return '&';
 
-        case KEY_DOT: return '.';
+            default: return '\0';
+        }
+    }
+    else {
+        switch (key) {
+            case KEY_A: return 'a';
+            case KEY_B: return 'b';
+            case KEY_C: return 'c';
+            case KEY_D: return 'd';
+            case KEY_E: return 'e';
+            case KEY_H: return 'h';
+            case KEY_I: return 'i';
+            case KEY_K: return 'k';
+            case KEY_L: return 'l';
+            case KEY_M: return 'm';
+            case KEY_N: return 'n';
+            case KEY_O: return 'o';
+            case KEY_P: return 'p';
+            case KEY_R: return 'r';
+            case KEY_S: return 's';
+            case KEY_T: return 't';
+            case KEY_W: return 'w';
 
-        case KEY_SPACE: return ' ';
-        case KEY_ENTER: return '\n';
+            case KEY_7: return '7';
 
-        default: return '\0';
+            case KEY_DOT: return '.';
+
+            case KEY_SPACE: return ' ';
+            case KEY_ENTER: return '\n';
+
+            default: return '\0';
+        }
     }
 }
 
@@ -61,46 +89,57 @@ __attribute__((noreturn)) void pkw_recv_loop(void) {
         char c;
         pkw_cmd_header_t * cmd = receive_command(sock_fd);
 
+        /* printf("Got command %s\n", cmd_to_str(cmd->command)); */
+
         if (cmd != NULL) {
             acquire(&pkw_recv_lock);
 
-            if (recv_size < 128) {
-                void * slot = recv_buffer[(recv_pos + recv_size) % 128] = malloc(cmd->size);
-                memcpy(slot, cmd, cmd->size);
+            /* printf("Recv %s\n", cmd_to_str(cmd->command)); */
 
-                recv_size = (recv_size + 1) % 128;
-            }
+            cmd_ll_t * node = malloc(sizeof(cmd_ll_t));
+
+            node->cmd = malloc(cmd->size);
+            memcpy(node->cmd, cmd, cmd->size);
+            node->next = &cmd_tail;
+            node->prev = cmd_tail.prev;
+
+            cmd_tail.prev->next = node;
+            cmd_tail.prev = node;
 
             release(&pkw_recv_lock);
         }
     }
 }
 
-void * pkw_recv(void) {
-    acquire(&pkw_recv_lock);
-
-    while (recv_size == 0) {
-        release(&pkw_recv_lock);
-
-        nanosleep(1000000);
-
-        acquire(&pkw_recv_lock);
-    }
-
-    pkw_cmd_header_t * cmd = recv_buffer[recv_pos];
-
-    recv_pos = (recv_pos + 1) % 128;
-    recv_size = (recv_size - 1) % 128;
-
-    release(&pkw_recv_lock);
-
-    return cmd;
-}
-
 void * pkw_recv_filter(uint8_t command) {
     acquire(&pkw_recv_lock);
 
-    while (recv_size == 0 || recv_buffer[recv_pos]->command != command) {
+    /* printf("Start %s...\n", cmd_to_str(command)); */
+
+    pkw_cmd_header_t * cmd = NULL;
+
+    while (true) {
+        bool command_found = false;
+        for (
+            cmd_ll_t * node = cmd_head.next;
+            node != &cmd_tail;
+            node = node->next
+        ) {
+            if (node->cmd->command == command) {
+                command_found = true;
+
+                node->prev->next = node->next;
+                node->next->prev = node->prev;
+
+                cmd = node->cmd;
+
+                free(node);
+
+                break;
+            }
+        }
+        if (command_found) break;
+
         release(&pkw_recv_lock);
 
         nanosleep(1000000);
@@ -108,12 +147,9 @@ void * pkw_recv_filter(uint8_t command) {
         acquire(&pkw_recv_lock);
     }
 
-    pkw_cmd_header_t * cmd = recv_buffer[recv_pos];
-
-    recv_pos = (recv_pos + 1) % 128;
-    recv_size = (recv_size - 1) % 128;
-
     release(&pkw_recv_lock);
+
+    /* printf("End %s...\n", cmd_to_str(command)); */
 
     return cmd;
 }
@@ -141,7 +177,7 @@ void pkw_init(void) {
 window_t * pkw_window_init(const char * name) {
     acquire(&pkw_lock);
 
-    printf("Create window\n");
+    /* printf("Create window\n"); */
 
     pkw_cmd_create_win_t packet = {
         .header = {
@@ -180,6 +216,8 @@ window_t * pkw_window_init(const char * name) {
 bool pkw_window_resize(window_t * window, int w, int h) {
     acquire(&pkw_lock);
 
+    /* printf("Resize\n"); */
+
     pkw_cmd_resize_t packet = {
         .header = {
             .command = PKW_CMD_RESIZE,
@@ -209,6 +247,8 @@ bool pkw_window_resize(window_t * window, int w, int h) {
 void pkw_window_clear(window_t * window, uint8_t color) {
     acquire(&pkw_lock);
 
+    /* printf("Clear\n"); */
+
     pkw_cmd_send_pixels_t * buf = malloc(sizeof(pkw_cmd_header_t) + window->width * window->height);
 
     buf->header.command = PKW_CMD_SEND_PIXELS;
@@ -233,6 +273,8 @@ void pkw_window_clear(window_t * window, uint8_t color) {
 void pkw_window_draw_char(window_t * window, int x, int y, char c) {
     acquire(&pkw_lock);
 
+    /* printf("Draw char\n"); */
+
     pkw_cmd_draw_char_t packet = {
         .header = {
             .command = PKW_CMD_DRAW_CHAR,
@@ -253,15 +295,58 @@ void pkw_window_draw_char(window_t * window, int x, int y, char c) {
     free(status);
 }
 
+void pkw_window_draw_str(window_t * window, int x, int y, char * str, int str_len) {
+    acquire(&pkw_lock);
+
+    /* printf("Draw char\n"); */
+
+    int size = sizeof(pkw_cmd_draw_str_t) + str_len + 1;
+
+    pkw_cmd_draw_str_t * packet = malloc(size);
+
+    packet->header.command = PKW_CMD_DRAW_STR;
+    packet->header.size = size;
+    packet->header.window_id = window->id;
+    packet->x = x;
+    packet->y = y;
+
+    memcpy(packet->str, str, str_len);
+    packet->str[str_len] = '\0';
+
+    write(sock_fd, (char *) packet, packet->header.size);
+
+    free(packet);
+
+    pkw_stat_t * status = pkw_recv_filter(PKW_STAT);
+
+    release(&pkw_lock);
+
+    free(status);
+}
+
 char pkw_window_read_char(window_t * window) {
     pkw_cmd_kbd_t * cmd = pkw_recv_filter(PKW_CMD_KBD);
 
     if (cmd != NULL) {
-        char c = key_to_ascii(cmd->scancode);
+        if (cmd->action == 0) {
+            if (cmd->scancode == KEY_LEFTSHIFT || cmd->scancode == KEY_RIGHTSHIFT) {
+                shift_down = true;
+            }
+            else {
+                char c = key_to_ascii(cmd->scancode);
+
+                free(cmd);
+
+                return c;
+            }
+        }
+        else {
+            if (cmd->scancode == KEY_LEFTSHIFT || cmd->scancode == KEY_RIGHTSHIFT) {
+                shift_down = false;
+            }
+        }
 
         free(cmd);
-
-        return c;
     }
 
     return '\0';

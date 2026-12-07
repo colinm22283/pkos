@@ -25,7 +25,8 @@ window_t * window_init(const char * name, int w, int h, int sock_fd, int id) {
 
     window->w = w;
     window->h = h;
-    window->fb = malloc(window->w * window->h);
+    window->fb = map(0, NULL, window->w * window->h, 0, MAP_ANON | MAP_WRITE);
+    if (window->fb == NULL) printf("OH DEAR 1\n");
 
     for (int i = 0; i < window->w * window->h; i++) window->fb[i] = 20;
 
@@ -35,7 +36,7 @@ window_t * window_init(const char * name, int w, int h, int sock_fd, int id) {
 }
 
 void window_free(window_t * window) {
-    free(window->fb);
+    /* free(window->fb); */
     free(window);
 }
 
@@ -57,6 +58,25 @@ void window_press(window_t * window, uint16_t code) {
             .size = sizeof(pkw_cmd_kbd_t),
         },
         .action = 0,
+    };
+
+    message.header.window_id = window->id;
+    message.scancode = code;
+
+    int result = write(window->sock_fd, (char *) &message, sizeof(pkw_cmd_kbd_t));
+
+    if (result < 0) {
+        printf("Unable to send key to window: %s\n", strerrordesc_np(-result));
+    }
+}
+
+void window_release(window_t * window, uint16_t code) {
+    static pkw_cmd_kbd_t message = {
+        .header = {
+            .command = PKW_CMD_KBD,
+            .size = sizeof(pkw_cmd_kbd_t),
+        },
+        .action = 1,
     };
 
     message.header.window_id = window->id;
@@ -91,6 +111,8 @@ void window_resize(window_t * window, int w, int h) {
     /* printf("window_resize(w: %i, h: %i)\n", w, h); */
     window->w = w;
     window->h = h;
-    window->fb = realloc(window->fb, w * h);
+    /* window->fb = realloc(window->fb, w * h); */
+    window->fb = map(0, NULL, window->w * window->h, 0, MAP_ANON | MAP_WRITE);
+    if (window->fb == NULL) printf("OH DEAR 1\n");
 }
 
