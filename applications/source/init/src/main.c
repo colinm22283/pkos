@@ -17,19 +17,10 @@ int main(void) {
 
     int result;
 
-    {
-        pid_t fork_result = fork();
+    const char * args[] = { "/bin/pksh", "/etc/init.sh" };
+    exec(args[0], args, 2);
 
-        if (fork_result == 0) {
-            const char * args[] = { "/bin/pksh", "/etc/init.sh" };
-            exec(args[0], args, 2);
-
-            write(STDOUT_FILENO, "FAILED TO EXEC SHELL\n", 21);
-        }
-        else {
-            exit(1);
-        }
-    }
+    write(STDOUT_FILENO, "FAILED TO EXEC SHELL\n", 21);
 
     return 0;
 }
