@@ -47,6 +47,10 @@ static inline char key_to_ascii(int key) {
         switch (key) {
             case KEY_7: return '&';
 
+            case KEY_COMMA: return '<';
+            case KEY_DOT: return '>';
+            case KEY_BACKSLASH: return '|';
+
             default: return '\0';
         }
     }
@@ -57,6 +61,7 @@ static inline char key_to_ascii(int key) {
             case KEY_C: return 'c';
             case KEY_D: return 'd';
             case KEY_E: return 'e';
+            case KEY_G: return 'g';
             case KEY_H: return 'h';
             case KEY_I: return 'i';
             case KEY_K: return 'k';
@@ -68,10 +73,13 @@ static inline char key_to_ascii(int key) {
             case KEY_R: return 'r';
             case KEY_S: return 's';
             case KEY_T: return 't';
+            case KEY_U: return 'u';
             case KEY_W: return 'w';
+            case KEY_Y: return 'y';
 
             case KEY_7: return '7';
 
+            case KEY_COMMA: return ',';
             case KEY_DOT: return '.';
 
             case KEY_SPACE: return ' ';

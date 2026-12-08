@@ -61,8 +61,6 @@ __attribute__((noreturn)) void connection_handler(void) {
     while (1) {
         pkw_cmd_header_t * header = receive_command(new_sock);
 
-        printf("%p\n", header);
-
         if (header == NULL) continue;
 
         acquire(&window_lock);

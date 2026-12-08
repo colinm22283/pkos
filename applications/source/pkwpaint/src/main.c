@@ -66,7 +66,10 @@ int main(int argc, const char ** argv) {
     printf("Created window with id = %i\n", (int) window_id);
 
     printf("Loading bitmap from %s\n", argv[1]);
-    bmp_load(&im, argv[1]);
+    if (bmp_load(&im, argv[1])) {
+        printf("Unable to load bmp\n");
+        return 1;
+    }
 
     printf("Resizing window to %ix%i\n", im.w, im.h);
     pkw_cmd_resize_t resize = {

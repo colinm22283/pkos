@@ -29,6 +29,10 @@ int bmp_load(image_t * image, const char * path) {
     bmp_header_t header;
     fread(&header, 1, sizeof(bmp_header_t), file);
 
+    if (feof(file) || ferror(file)) {
+        return 1;
+    }
+
     bmp_info_header_t info;
     fread(&info, 1, sizeof(bmp_info_header_t), file);
 
@@ -58,6 +62,8 @@ int bmp_load(image_t * image, const char * path) {
     }
 
     fclose(file);
+
+    return 0;
 }
 
 
