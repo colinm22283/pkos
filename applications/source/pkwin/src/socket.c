@@ -59,7 +59,15 @@ __attribute__((noreturn)) void connection_handler(void) {
     thread(connection_handler);
 
     while (1) {
-        pkw_cmd_header_t * header = receive_command(new_sock);
+        bool reset;
+
+        pkw_cmd_header_t * header = receive_command(new_sock, &reset);
+
+        if (reset) {
+            // TODO: kill this thread
+
+            while (true) nanosleep(10000000000);
+        }
 
         if (header == NULL) continue;
 
@@ -155,6 +163,7 @@ __attribute__((noreturn)) void connection_handler(void) {
                 windows[cmd->header.window_id] = NULL;
 
                 if (held_window == window) held_window = NULL;
+                if (focus_window == window) focus_window = NULL;
 
                 window_free(window);
 

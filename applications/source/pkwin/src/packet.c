@@ -1,6 +1,7 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <errno.h>
 
 #include <unistd.h>
 
@@ -8,12 +9,18 @@
 
 uint16_t current_window_id = 0;
 
-pkw_cmd_header_t * receive_command(int sock_fd) {
+pkw_cmd_header_t * receive_command(int sock_fd, bool * reset) {
+    *reset = false;
+
     pkw_cmd_header_t * header = malloc(sizeof(pkw_cmd_header_t));
 
     int result = read(sock_fd, (char *) header, sizeof(pkw_cmd_header_t));
 
     if (result != sizeof(pkw_cmd_header_t)) {
+        if (result == -ECONNRESET) {
+            *reset = true;
+        }
+
         free(header);
         return NULL;
     }
@@ -26,6 +33,10 @@ pkw_cmd_header_t * receive_command(int sock_fd) {
         result = read(sock_fd, ((char *) header) + sizeof(pkw_cmd_header_t), header->size - sizeof(pkw_cmd_header_t));
 
         if (result != header->size - sizeof(pkw_cmd_header_t)) {
+            if (result == -ECONNRESET) {
+                *reset = true;
+            }
+
             free(header);
             return NULL;
         }

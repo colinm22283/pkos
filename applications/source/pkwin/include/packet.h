@@ -80,5 +80,5 @@ typedef struct __PACKED {
     pkw_cmd_header_t header;
 } pkw_cmd_close_t;
 
-pkw_cmd_header_t * receive_command(fd_t sock_fd);
+pkw_cmd_header_t * receive_command(fd_t sock_fd, bool * reset);
 void send_status(fd_t sock_fd, uint16_t status, uint16_t window_id);

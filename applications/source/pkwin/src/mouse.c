@@ -48,7 +48,7 @@ __attribute__((noreturn)) void mouse_thread(void) {
                             for (int i = 0; i < window_count; i++) {
                                 window_t * window = windows[i];
 
-                                window_click(window, mouse_coord.x, mouse_coord.y);
+                                if (window != NULL) window_click(window, mouse_coord.x, mouse_coord.y);
                             }
                         }
 
