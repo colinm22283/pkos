@@ -11,6 +11,7 @@ enum {
     PKW_CMD_RESIZE,
     PKW_CMD_KBD,
     PKW_CMD_DRAW_STR,
+    PKW_CMD_CLOSE,
 };
 
 enum {
@@ -74,6 +75,10 @@ typedef struct __PACKED {
     int x, y;
     char str[];
 } pkw_cmd_draw_str_t;
+
+typedef struct __PACKED {
+    pkw_cmd_header_t header;
+} pkw_cmd_close_t;
 
 pkw_cmd_header_t * receive_command(fd_t sock_fd);
 void send_status(fd_t sock_fd, uint16_t status, uint16_t window_id);

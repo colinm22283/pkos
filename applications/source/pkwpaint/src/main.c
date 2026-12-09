@@ -37,6 +37,7 @@ int main(int argc, const char ** argv) {
     result = connect(sock_fd, (const sockaddr_t *) sockaddr, strlen(sockaddr->path) + 2);
     if (result < 0) {
         printf("Unable to connect to /tmp/pkw.sock: %s\n", strerrordesc_np(-result));
+        return 1;
     }
 
     printf("Socket fd = %i\n", sock_fd);
@@ -68,6 +69,19 @@ int main(int argc, const char ** argv) {
     printf("Loading bitmap from %s\n", argv[1]);
     if (bmp_load(&im, argv[1])) {
         printf("Unable to load bmp\n");
+
+        pkw_cmd_close_t close = {
+            .header = {
+                .command = PKW_CMD_CLOSE,
+                .size = sizeof(pkw_cmd_close_t),
+                .window_id = window_id,
+            },
+        };
+
+        write(sock_fd, (char *) &close, sizeof(pkw_cmd_close_t));
+
+        read(sock_fd, (char *) &status, sizeof(pkw_stat_t));
+
         return 1;
     }
 
@@ -111,8 +125,20 @@ int main(int argc, const char ** argv) {
 
     free(_send_pixels);
     
-    while(true) {
-        nanosleep(1000000000);
-    }
+    read(sock_fd, (char *) &status, sizeof(pkw_stat_t));
+
+    pkw_cmd_close_t close = {
+        .header = {
+            .command = PKW_CMD_CLOSE,
+            .size = sizeof(pkw_cmd_close_t),
+            .window_id = window_id,
+        },
+    };
+
+    write(sock_fd, (char *) &close, sizeof(pkw_cmd_close_t));
+
+    read(sock_fd, (char *) &status, sizeof(pkw_stat_t));
+
+    return 0;
 }
 

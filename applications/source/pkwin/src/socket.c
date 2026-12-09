@@ -147,6 +147,19 @@ __attribute__((noreturn)) void connection_handler(void) {
 
                 send_status(new_sock, PKW_STAT_OK, window_id);
             } break;
+
+            case PKW_CMD_CLOSE: {
+                pkw_cmd_resize_t * cmd = (pkw_cmd_close_t *) header;
+
+                window_t * window = windows[cmd->header.window_id];
+                windows[cmd->header.window_id] = NULL;
+
+                if (held_window == window) held_window = NULL;
+
+                window_free(window);
+
+                send_status(new_sock, PKW_STAT_OK, 0);
+            } break;
         }
 
         free(header);

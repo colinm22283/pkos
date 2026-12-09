@@ -98,7 +98,7 @@ void render(void) {
     for (size_t i = 0; i < window_count; i++) {
         window_t * window = windows[i];
 
-        draw_window(window);
+        if (window != NULL) draw_window(window);
     }
 
     mouse_coord_t mouse = get_mouse_pos();

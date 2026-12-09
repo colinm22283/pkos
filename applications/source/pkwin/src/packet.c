@@ -22,11 +22,13 @@ pkw_cmd_header_t * receive_command(int sock_fd) {
         header = realloc(header, header->size);
     }
 
-    result = read(sock_fd, ((char *) header) + sizeof(pkw_cmd_header_t), header->size - sizeof(pkw_cmd_header_t));
+    if (header->size - sizeof(pkw_cmd_header_t) != 0) {
+        result = read(sock_fd, ((char *) header) + sizeof(pkw_cmd_header_t), header->size - sizeof(pkw_cmd_header_t));
 
-    if (result != header->size - sizeof(pkw_cmd_header_t)) {
-        free(header);
-        return NULL;
+        if (result != header->size - sizeof(pkw_cmd_header_t)) {
+            free(header);
+            return NULL;
+        }
     }
 
     uint16_t win_id = header->window_id;
@@ -79,6 +81,13 @@ pkw_cmd_header_t * receive_command(int sock_fd) {
         } break;
 
         case PKW_CMD_DRAW_STR: {
+        } break;
+
+        case PKW_CMD_CLOSE: {
+            if (header->size != sizeof(pkw_cmd_close_t)) {
+                free(header);
+                return NULL;
+            }
         } break;
 
         default: {
